@@ -1,57 +1,75 @@
-# 🔥 Roast My CV (English & Arabic)
+# Roast My CV
 
-**Professional, Brutally Honest AI Resume Audits. 100% Free & Open Source.**
+**Bilingual AI résumé feedback prototype** — a direct, adjustable critique rather than generic career advice.
 
-[![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=flat&logo=vercel)](https://roast-my-cv-eight.vercel.app/)
-[![Next.js](https://img.shields.io/badge/Built%20with-Next.js-000000?style=flat&logo=next.js)](https://nextjs.org/)
+[Demo URL](https://roast-my-cv-eight.vercel.app/) · [Source](https://github.com/ziadkarem00/roast-my-cv)
 
----
+![Roast My CV browser interface](docs/preview.jpg)
 
-## 🚀 Overview
+*Actual local production build. The usage counters in the existing interface are static example copy, not verified product analytics.*
 
-Most resume feedback is too polite to be useful. **Roast My CV** is a web application that acts like a cynical, senior recruiter. It analyzes your PDF resume in real-time and provides a structured "roast" that highlights exactly why you aren't getting hired—and how to fix it.
+## What it does
 
-**Why this is different:** Unlike most AI tools, this project was built with native **Bilingual Support (English & Arabic)** and full **RTL (Right-to-Left)** layout support for the MENA region.
+- Accepts a PDF résumé (up to 5 MB) using browser file selection or drag and drop.
+- Includes a fictional sample résumé for trying the interface without supplying a personal document.
+- Switches between English and Arabic with an RTL layout for Arabic.
+- Offers diplomatic, balanced and unfiltered feedback tones.
+- Prompts Gemini for a verdict, a score out of 100, strengths, actionable fixes and a closing remark. The client parses the returned text into report sections.
+- Copies the report and offers a LinkedIn sharing action.
 
----
+The score is a model-generated editorial assessment, **not an actual employer ATS score or a guarantee of recruitment success**.
 
-## ✨ Key Features
+## Run locally
 
-- 📄 **PDF Upload:** Drag and drop your CV; no copy-pasting required.
-- 🌍 **Bilingual Roast:** Choose between a Silicon Valley recruiter or a strict MENA HR Director.
-- 🧠 **4-Step Analysis:**
-  - **First Impression:** Visuals and impact.
-  - **Content Audit:** Identifying buzzwords vs. hard metrics.
-  - **ATS Score:** Calculating how well a machine reads your CV.
-  - **Action Plan:** 3 immediate steps to improve.
-- 🌓 **Professional UI:** Sleek, modern design built with Tailwind CSS.
+Requirements: Node.js 18+ and npm; a Gemini API key is needed for live AI responses.
 
----
+```bash
+git clone https://github.com/ziadkarem00/roast-my-cv.git
+cd roast-my-cv
+npm ci
+npm run dev
+```
 
-## 🛠️ Tech Stack
+Create a local `.env.local` file containing:
 
-- **Frontend:** Next.js 14 (App Router), Tailwind CSS, Framer Motion
-- **Backend:** Next.js Server Actions
-- **AI:** Google Gemini API (Prompt Engineering)
-- **File Parsing:** `pdf-parse`
-- **Deployment:** Vercel
+```dotenv
+VITE_GEMINI_KEY=your_development_key
+```
 
----
+Restart the development server after changing it. Use the URL printed by Vite (normally `http://localhost:5173`).
 
-## 📖 My Learning Journey
+```bash
+npm run build
+npm run preview
+```
 
-I built this project as a 3rd-year Business Information Systems (BIS) student to bridge the gap between marketing and tech. 
-**What I learned:**
-- **Prompt Engineering:** How to control AI tone (sarcasm vs. professionalism) across different languages.
-- **Binary Data Handling:** Managing PDF buffers and server-side text extraction.
-- **RTL Logic:** Implementing seamless layout switching for Arabic users.
+> **Privacy and API key warning:** This is currently a client-side prototype, not a private document-processing service. When you start an assessment, the résumé PDF is base64-encoded and sent to Google's Gemini API, or the sample/text is sent instead. Do not submit confidential or third-party CVs without permission. Variables starting with `VITE_` are bundled into client JavaScript; never treat this development API key as a server-side secret or deploy an unrestricted key. A production version should move inference behind a rate-limited server-side API and implement explicit consent and retention controls. Provider quotas, charges, model availability and policies may change.
 
----
+## Architecture and current stack
 
-## ⚙️ Installation & Setup
+| Layer | Implementation |
+| --- | --- |
+| Frontend | React 18, Vite, Tailwind CSS |
+| Input | Browser FileReader; inline PDF data sent directly to Gemini |
+| Inference | Gemini REST API with a model fallback list |
+| Report | Prompt templates, regular-expression parsing, animated score presentation |
+| Build | Static Vite output in `dist/` |
 
-Want to run this locally?
+```
+src/App.jsx       UI, prompt generation, API request and report parser
+src/index.css     styling and animation
+src/main.jsx      React entry point
+vite.config.js    Vite configuration
+```
 
-1. **Clone the repo:**
-   ```bash
-   git clone [https://github.com/ziadkarem00/roast-my-cv.git](https://github.com/ziadkarem00/roast-my-cv.git)
+## Verification and next steps
+
+The local production build completed successfully. Sample selection, Arabic RTL, and missing-key handling were checked in Chromium without making a live Gemini request or submitting a real résumé.
+
+Known improvement areas: move the API key server-side, replace example counters with measured data (or remove them), and strengthen structured response validation. The parser currently depends on model-formatted text, so some outputs may require adjustments.
+
+Built by **Ziad Karem**, Business Information Systems student, as an applied AI and bilingual product-development project.
+
+## Licensing
+
+The source is publicly viewable, but this repository does not currently include an explicit project license. Third-party dependencies retain their own licenses. A project license should be added after confirming ownership and permissions.
