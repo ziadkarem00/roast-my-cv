@@ -72,4 +72,4 @@ Built by **Ziad Karem**, Business Information Systems student, as an applied AI 
 
 ## Licensing
 
-The source is publicly viewable, but this repository does not currently include an explicit project license. Third-party dependencies retain their own licenses. A project license should be added after confirming ownership and permissions.
+First-party application source code is available under the [MIT License](LICENSE). Third-party libraries, fonts, branding, images and other visual assets retain their respective rights and notices. The Gemini API and any model/service output are subject to their own terms; this license does not grant rights to those services.
