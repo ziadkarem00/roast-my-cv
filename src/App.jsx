@@ -8,10 +8,7 @@ const t = {
         brand: 'Roast My CV',
         heroLine1: 'Your CV,',
         heroLine2: 'Professionally Dismantled.',
-        subtitle: 'Upload your curriculum vitae. Receive an objective, unfiltered assessment from an AI trained to evaluate talent\u2009—\u2009not flatter it.',
-        statsReviewed: '14,200 CVs Reviewed',
-        statsAvg: 'Average Score: 54 / 100',
-        statsIssue: 'Top Issue: Vague Objectives',
+        subtitle: 'Try a fictional CV or request feedback on your own. Check every suggestion before making edits.',
         uploadTitle: 'Drop your PDF here',
         uploadHint: 'or click to browse\u2009—\u2009PDF format, maximum 5 MB',
         removeFile: 'Remove',
@@ -55,10 +52,7 @@ const t = {
         brand: 'حلّل سيرتي',
         heroLine1: 'سيرتك الذاتية،',
         heroLine2: 'تحت المجهر المهني.',
-        subtitle: 'ارفع سيرتك الذاتية واحصل على تقييم موضوعي وصريح من ذكاء اصطناعي مُدرَّب على تقييم الكفاءات\u2009—\u2009لا المجاملة.',
-        statsReviewed: '١٤,٢٠٠ سيرة ذاتية تمت مراجعتها',
-        statsAvg: 'متوسط النتيجة: ٥٤ / ١٠٠',
-        statsIssue: 'المشكلة الأكثر شيوعاً: أهداف مبهمة',
+        subtitle: 'جرّب سيرة ذاتية خيالية أو اطلب ملاحظات على سيرتك. راجع كل اقتراح قبل التعديل.',
         uploadTitle: 'أسقط ملف PDF هنا',
         uploadHint: 'أو انقر للاستعراض\u2009—\u2009صيغة PDF، الحد الأقصى ٥ ميغابايت',
         removeFile: 'إزالة',
@@ -104,58 +98,12 @@ const t = {
    SAMPLE CV (comically bad)
    ───────────────────────────────────────────── */
 const SAMPLE_CV_TEXT = `
-CURRICULUM VITAE
-
-Name: Chad Thunderskills
-Email: chadthunder2005@hotmail.com
-Phone: 555-HIRE-ME
-
-OBJECTIVE:
-To get a job that pays good money so I can buy a PS5 and maybe a car. I'm a hard worker when I feel like it.
-
-EDUCATION:
-- High School Diploma, Springfield High (2005) — GPA: "pretty good I think"
-- YouTube University — Self-taught in everything
-- Started 4 different Udemy courses (completed 0)
-
-EXPERIENCE:
-Social Media Manager | My Mom's Facebook Page (2020–Present)
-- Managed posting schedule (posted once)
-- Increased followers from 12 to 14 (16.7% growth!!!)
-- Created viral content (aunt shared a post)
-
-Intern | Quick E-Mart (Summer 2019)
-- Operated complex POS systems
-- Managed inventory (restocked the Doritos)
-- "Employee of the Week" (it was my first week and I was the only intern)
-
-SKILLS:
-- Microsoft Word (can change font size AND color)
-- Excel (I know about cells)
-- "Proficient in AI" (I've used ChatGPT)
-- Teamwork (I was good in group projects because I let others do the work)
-- Leadership (I was hall monitor in 6th grade)
-- Blockchain, Quantum Computing, Machine Learning, Synergy, Web3 (I know these are buzzwords)
-
-LANGUAGES:
-- English (native)
-- Pig Latin (fluent)
-- JavaScript (I copied a hello world once)
-
-HOBBIES:
-- Professional Netflix binge-watcher
-- Competitive sleeping
-- Amateur food critic (I review instant noodles on TikTok)
-
-REFERENCES:
-- My mom (she says I'm very handsome and smart)
-- My dog (unconditional support)
-- Available upon request (please don't actually ask anyone)
-
-ADDITIONAL INFO:
-- I once got 1000 likes on a TikTok so I understand virality
-- I'm "pretty much a CEO" — I started a lemonade stand at age 8
-- Fun fact: I can type 20 words per minute (with both index fingers!)
+Fictional sample • Alex Example
+alex@example.invalid
+Junior operations assistant | Example Supply Co.
+Coordinated weekly deliveries for three shops.
+Prepared inventory reports and answered customer questions.
+Skills: spreadsheets, order tracking, customer support.
 `
 
 /* ─────────────────────────────────────────────
@@ -319,8 +267,10 @@ export default function App() {
     /* ── File reading ── */
     const handleFile = useCallback((f) => {
         setError('')
-        setShowPasteBox(false)
         if (!f) return
+        setFile(null)
+        setPasteText('')
+        setShowPasteBox(false)
 
         if (f.type !== 'application/pdf') {
             setError(s.notPdf)
@@ -350,7 +300,7 @@ export default function App() {
         if (f) handleFile(f)
     }, [handleFile])
 
-    /* ── Roast (API call — Gemini 1.5 Pro) ── */
+    /* Local assessment endpoint */
     const startRoast = useCallback(async () => {
         setPhase('analyzing')
         setStreamedText('')
@@ -358,13 +308,6 @@ export default function App() {
         setAnimatedScore(0)
         setError('')
         setAnalyzeMsg(0)
-
-        const API_KEY = import.meta.env.VITE_GEMINI_KEY
-        if (!API_KEY) {
-            setError('Gemini API key not found. Add VITE_GEMINI_KEY to your .env file.')
-            setPhase('error')
-            return
-        }
 
         const systemPrompt = buildSystemPrompt(intensity, lang)
 
@@ -385,68 +328,34 @@ export default function App() {
             parts.push({ text: `Here is the CV text to roast:\n\n${SAMPLE_CV_TEXT}` })
         }
 
-        // Try multiple models in order until one works
-        const MODELS = [
-            'gemini-2.5-flash',
-            'gemini-2.0-flash-lite',
-            'gemini-2.0-flash',
-            'gemini-pro',
-        ]
-
-        let lastError = null
-
-        for (const model of MODELS) {
-            try {
-                console.log(`Trying model: ${model}...`)
-                const response = await fetch(
-                    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`,
-                    {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts }],
-                        }),
-                    }
-                )
-
-                if (!response.ok) {
-                    const errBody = await response.text()
-                    console.warn(`Model ${model} failed: ${response.status}`)
-                    lastError = new Error(`${model}: ${response.status} — ${errBody}`)
-                    continue // try next model
-                }
-
-                const data = await response.json()
-                // Handle thinking models — text may be in a later part
-                let fullText = ''
-                const parts_resp = data.candidates?.[0]?.content?.parts || []
-                for (const part of parts_resp) {
-                    if (part.text) fullText += part.text
-                }
-
-                if (!fullText) {
-                    console.warn(`Model ${model} returned empty text, trying next...`)
-                    lastError = new Error(`${model}: empty response`)
-                    continue
-                }
-
-                console.log(`Success with model: ${model}`)
-                setStreamedText(fullText)
-                const parsed = parseRoastResult(fullText)
-                setResult(parsed)
-                setPhase('done')
-                return // success — exit the function
-            } catch (fetchErr) {
-                console.warn(`Model ${model} threw:`, fetchErr)
-                lastError = fetchErr
-                continue
+        try {
+            const check = await fetch('/api/assessment', {
+                method: 'POST', redirect: 'error', credentials: 'omit',
+                headers: { 'Content-Type': 'application/json', 'X-Assessment-Check': '1' },
+                body: '{}'
+            })
+            if (!check.ok || !(await check.json()).ready) {
+                setError(lang === 'ar'
+                    ? 'التحليل غير متاح. اضبط GEMINI_API_KEY على الخادم المحلي فقط.'
+                    : 'Analysis unavailable. Configure GEMINI_API_KEY on the local server only.')
+                setPhase('error')
+                return
             }
+            const response = await fetch('/api/assessment', {
+                method: 'POST', redirect: 'error', credentials: 'omit',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ parts }),
+            })
+            if (!response.ok) throw new Error()
+            const {text} = await response.json()
+            if (!text?.trim()) throw new Error()
+            setStreamedText(text)
+            setResult(parseRoastResult(text))
+            setPhase('done')
+        } catch {
+            setError(s.errorApi)
+            setPhase('error')
         }
-
-        // All models failed
-        console.error('All models failed. Last error:', lastError)
-        setError(lastError?.message || s.errorApi)
-        setPhase('error')
     }, [file, pasteText, intensity, lang, s])
 
     /* ── Reset ── */
@@ -483,8 +392,9 @@ export default function App() {
     /* ── Load sample ── */
     const loadSample = () => {
         setFile(null)
-        setPasteText(SAMPLE_CV_TEXT)
-        setShowPasteBox(false)
+        setPasteText(lang === 'ar' ? 'نموذج خيالي • نور مثال\nnoor@example.invalid\nمساعدة عمليات بشركة افتراضية. نسقت التوصيل لثلاثة متاجر وأعددت تقارير المخزون الأسبوعية.' : SAMPLE_CV_TEXT)
+        setError('')
+        setShowPasteBox(true)
     }
 
     const scoreInfo = result ? getScoreInfo(result.score, lang) : null
@@ -493,7 +403,7 @@ export default function App() {
        RENDER
        ═══════════════════════════════════════════ */
     return (
-        <div dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen bg-bg-primary text-txt-primary font-body">
+        <div lang={lang} dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen bg-bg-primary text-txt-primary font-body">
 
             {/* ── HEADER ── */}
             <header className={`sticky top-0 z-40 bg-bg-primary transition-shadow duration-200 ${scrolled ? 'shadow-[0_1px_0_0_#e5e4e0]' : ''}`}>
@@ -531,14 +441,6 @@ export default function App() {
                     <p className="mt-6 text-txt-secondary text-base leading-relaxed max-w-[480px]">
                         {s.subtitle}
                     </p>
-                    {/* Stats */}
-                    <div className="mt-8 flex flex-wrap items-center gap-x-0 text-txt-muted uppercase tracking-[1.5px] text-[11px] font-semibold">
-                        <span>{s.statsReviewed}</span>
-                        <span className="mx-4 w-px h-3 bg-border inline-block" />
-                        <span>{s.statsAvg}</span>
-                        <span className="mx-4 w-px h-3 bg-border hidden sm:inline-block" />
-                        <span className="hidden sm:inline">{s.statsIssue}</span>
-                    </div>
                 </section>
 
                 <hr className="border-border" />
@@ -547,7 +449,8 @@ export default function App() {
                 {phase === 'idle' && (
                     <section className="py-20 space-y-8">
                         <div
-                            id="upload-zone"
+                            id="upload-zone" role="button" tabIndex={0}
+                            onKeyDown={e=>{if(e.target===e.currentTarget && ['Enter',' '].includes(e.key)){e.preventDefault();fileInputRef.current?.click()}}}
                             onClick={() => fileInputRef.current?.click()}
                             onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
                             onDragLeave={() => setDragOver(false)}
@@ -591,7 +494,7 @@ export default function App() {
                         {/* Paste fallback */}
                         {showPasteBox && (
                             <textarea
-                                value={pasteText}
+                                dir="auto" aria-label={s.pasteHint} value={pasteText}
                                 onChange={e => setPasteText(e.target.value)}
                                 placeholder={s.pasteHint}
                                 rows={6}
@@ -626,10 +529,13 @@ export default function App() {
                             </div>
                         </div>
 
+                        <p className="text-sm leading-relaxed" role="note">
+                            {isRTL ? 'عند الضغط على التحليل، تُرسل السيرة إلى Google Gemini إن كانت الخدمة مفعّلة. احذف بياناتك الشخصية أولًا. قد تترتب رسوم.' : 'Analyse sends your CV to Google Gemini if configured. Remove private details first. Provider charges may apply.'}
+                        </p>
                         {/* Actions */}
                         <div className="flex flex-col sm:flex-row gap-3 pt-2">
                             <button
-                                onClick={startRoast}
+                                data-action="assess" onClick={startRoast}
                                 disabled={!file && !pasteText.trim()}
                                 className={`
                   bg-txt-primary text-bg-primary font-body text-[13px] font-semibold
@@ -643,7 +549,7 @@ export default function App() {
                                 {s.roastBtn}
                             </button>
                             <button
-                                onClick={loadSample}
+                                id="fictional" onClick={loadSample}
                                 className="border border-border bg-bg-primary text-txt-secondary font-body text-[13px] font-medium px-7 py-3 hover:bg-bg-secondary transition-all duration-200"
                             >
                                 {s.sampleCv}
@@ -684,9 +590,9 @@ export default function App() {
                     <section className="py-20">
                         <div className="py-16 px-8 border border-border rounded-sm text-center space-y-6">
                             <p className="text-txt-secondary text-base font-body">{error || s.errorApi}</p>
-                            <div className="flex justify-center gap-3">
+                            <div className="flex flex-wrap justify-center gap-3">
                                 <button
-                                    onClick={startRoast}
+                                    data-action="assess" onClick={startRoast}
                                     className="bg-txt-primary text-bg-primary font-body text-[13px] font-semibold uppercase tracking-[1px] px-7 py-3 hover:bg-[#2d2d2a] transition-all duration-200"
                                 >
                                     {s.retry}

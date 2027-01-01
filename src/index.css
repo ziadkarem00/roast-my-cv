@@ -46,4 +46,12 @@
   ::-webkit-scrollbar-thumb:hover {
     background: #a8a29e;
   }
+}[dir=rtl] { letter-spacing: normal; }
+[dir=rtl] h1, [dir=rtl] button { letter-spacing: normal; line-height: 1.45; }
+main { overflow-wrap: anywhere; }
+@media(max-width: 480px) {
+  main section { padding-block: 2rem !important; }
+  main h1 { font-size: 34px !important; }
+  main textarea, main input { font-size: 16px; }
+  button { min-height: 44px; }
 }
